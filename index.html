@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>HackTrack</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one narrow triage column, status strip on top, five-tab bar fixed at the thumb. */
+:root{
+  --bg:#EEF1F6;--surface:#FFFFFF;--ink:#131B2E;--muted:#566077;--line:#D3DAE6;
+  --accent:#2343C9;--accent-ink:#FFFFFF;--accent-soft:#E1E7FB;
+  --bad:#B3261E;--bad-soft:#FBE5E3;--warn:#7C5200;--warn-soft:#FAEED2;--ok:#1B6B45;--ok-soft:#DCF1E5;
+  --display:"Space Grotesk","Segoe UI",system-ui,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1320;--surface:#171E2F;--ink:#E8ECF5;--muted:#9BA6BD;--line:#2B344A;
+  --accent:#93A8FF;--accent-ink:#0E1320;--accent-soft:#1F2A4D;
+  --bad:#FF8F85;--bad-soft:#3B1D1D;--warn:#F2C063;--warn-soft:#3A2E12;--ok:#7AD3A4;--ok-soft:#153325;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1320;--surface:#171E2F;--ink:#E8ECF5;--muted:#9BA6BD;--line:#2B344A;
+  --accent:#93A8FF;--accent-ink:#0E1320;--accent-soft:#1F2A4D;
+  --bad:#FF8F85;--bad-soft:#3B1D1D;--warn:#F2C063;--warn-soft:#3A2E12;--ok:#7AD3A4;--ok-soft:#153325;
+  color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body)}
+.wrap{max-width:640px;margin:0 auto;padding-block:16px 104px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;line-height:1.2}
+h1{font-size:22px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:24px;font-weight:700;letter-spacing:-.01em}
+h3{font-size:17px;font-weight:500}
+p{margin:0}
+.muted{color:var(--muted)}.small{font-size:14px}
+.label{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.stats{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip.bad{background:var(--bad-soft);color:var(--bad);border-color:transparent}
+.chip.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.chip.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;color:var(--muted);font:600 14px var(--body);padding:8px 14px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+
+section.view{display:flex;flex-direction:column;gap:16px}
+.intro{display:flex;flex-direction:column;gap:6px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.note{border-left:3px solid var(--accent);padding:2px 0 2px 12px;font-size:14px;color:var(--muted)}
+
+.checks{display:flex;flex-direction:column}
+.check{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.check:first-child{border-top:0;padding-top:0}.check:last-child{padding-bottom:0}
+.check input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--accent)}
+.check span{min-width:0}
+.check small{display:block;color:var(--muted);font-size:13.5px;margin-top:2px}
+
+button.btn{border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);font:600 15px var(--body);padding:12px 16px;min-height:46px;cursor:pointer}
+button.ghost{border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:600 14px var(--body);padding:8px 12px;min-height:40px;cursor:pointer}
+button.ghost.danger{color:var(--bad)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+details.threat{background:var(--surface);border:1px solid var(--line);border-radius:14px}
+details.threat summary{list-style:none;cursor:pointer;padding:14px 16px;display:flex;gap:10px;align-items:center;justify-content:space-between}
+details.threat summary::-webkit-details-marker{display:none}
+details.threat summary::after{content:"+";font:500 22px var(--display);color:var(--muted);flex:none}
+details.threat[open] summary::after{content:"–"}
+.thead{display:flex;flex-direction:column;gap:4px;min-width:0}
+.tbody{padding:0 16px 16px;display:flex;flex-direction:column;gap:14px}
+ol.steps,ul.tips{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px}
+ol.steps li::marker{font-family:var(--display);font-weight:700;color:var(--accent)}
+.caution{background:var(--warn-soft);color:var(--warn);border-radius:10px;padding:10px 12px;font-size:14px}
+
+textarea,input[type=text],input[type=date],select{width:100%;font:400 16px var(--body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
+textarea{min-height:96px;resize:vertical}
+.field{display:flex;flex-direction:column;gap:6px}
+.verdict{border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.verdict.bad{background:var(--bad-soft)}.verdict.warn{background:var(--warn-soft)}.verdict.ok{background:var(--ok-soft)}
+.verdict.bad h3{color:var(--bad)}.verdict.warn h3{color:var(--warn)}.verdict.ok h3{color:var(--ok)}
+.url{font:400 14px/1.5 var(--mono);overflow-wrap:anywhere;background:var(--surface);border-radius:10px;padding:10px 12px}
+.url b{font-weight:500;background:var(--accent-soft);color:var(--accent);padding:1px 3px;border-radius:4px}
+.flags{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:15px}
+
+.meter{display:flex;gap:3px}
+.meter i{flex:1;height:10px;border-radius:3px;background:var(--line)}
+.meter i.on{background:var(--ok)}
+.score{font:700 40px/1 var(--display);font-variant-numeric:tabular-nums}
+.score small{font:500 16px var(--body);color:var(--muted)}
+
+.entry{display:flex;flex-direction:column;gap:8px;padding:14px 0;border-top:1px solid var(--line)}
+.entry:first-child{border-top:0;padding-top:0}.entry:last-child{padding-bottom:0}
+.entry .meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.entry p{overflow-wrap:anywhere}
+.entry time{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--surface);border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  padding-left:max(8px,env(safe-area-inset-left,0px));padding-right:max(8px,env(safe-area-inset-right,0px))}
+nav.tabs div{max-width:640px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;gap:5px;padding:10px 2px 9px;text-decoration:none;color:var(--muted);font:600 12.5px var(--body)}
+nav.tabs a::before{content:"";width:22px;height:3px;border-radius:2px;background:transparent}
+nav.tabs a[aria-current="page"]{color:var(--accent)}
+nav.tabs a[aria-current="page"]::before{background:var(--accent)}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <h1>HackTrack</h1>
+    <div class="stats" id="stats"></div>
+  </header>
+  <div class="row" style="justify-content:space-between">
+    <span class="label">Steps written for</span>
+    <div class="seg" role="group" aria-label="Phone type">
+      <button type="button" id="os-ios" data-os="ios">iPhone</button>
+      <button type="button" id="os-android" data-os="android">Android</button>
+    </div>
+  </div>
+  <main id="main"></main>
+</div>
+<nav class="tabs" aria-label="Sections"><div>
+  <a href="#check">Check</a><a href="#link">Link</a><a href="#threats">Threats</a><a href="#shield">Shield</a><a href="#log">Log</a>
+</div></nav>
+
+<script>
+"use strict";
+const store={get(k,d){try{const v=localStorage.getItem("ht_"+k);return v?JSON.parse(v):d}catch(e){return d}},
+             set(k,v){try{localStorage.setItem("ht_"+k,JSON.stringify(v))}catch(e){}}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+
+const S={os:store.get("os","ios"),sym:new Set(store.get("sym",[])),shield:new Set(store.get("shield",[])),log:store.get("log",[]),linkText:"",linkRes:null};
+
+/* ---------- Threat library ---------- */
+const T={
+simswap:{name:"SIM swap",what:"Someone convinced your carrier to move your number to their SIM. Your calls and login codes now go to them.",
+ stop:["Call your carrier from another phone right now. Say “my number was ported without my permission” and ask them to reverse it.",
+  "Ask the carrier to add a port-out lock and an account PIN before you hang up.",
+  "From a computer, change the password on your main email, then your bank. Sign out all other sessions.",
+  "Call your bank's fraud line and ask them to watch for transfers.",
+  "Move login codes off text messages to an authenticator app or passkey."],
+ prevent:["Set a carrier account PIN and a port-out or number lock.","Use an authenticator app or passkeys instead of text codes.","Don't post your phone number publicly."]},
+takeover:{name:"Account takeover",what:"Someone has, or is trying to get, the password to one of your accounts.",
+ stop:["Don't use any link in a message. Open the app or type the site address yourself.",
+  "Change that account's password to a new one you use nowhere else.",
+  "In the account's security settings, sign out every other device and remove devices you don't recognise.",
+  "Turn on two-step sign-in with an authenticator app or passkey.",
+  "Check for changes the intruder made: recovery email, recovery phone, mail forwarding rules, connected apps.",
+  "If money is involved, call the bank or card issuer and dispute the charges."],
+ prevent:["One unique password per account, kept in a password manager.","Two-step sign-in on email first, since email resets everything else.","Never read a login code out to someone who calls or messages you."]},
+phishing:{name:"Phishing message",what:"A text, email or call posing as a company you trust, built to make you tap a link or hand over details.",
+ stop:["Don't tap, reply or call the number in the message.",
+  "If you already entered a password, change it now on the real site and anywhere else you reuse it.",
+  "If you entered card details, call the card issuer and ask for the card to be blocked and replaced.",
+  "If you installed anything from the link, delete it and restart the phone.",
+  {ios:"Report and block: in Messages, tap “Report Junk”. Forward scam texts to 7726 (US and UK).",android:"Report and block: in Messages, long-press the conversation, then Block and report spam. Forward scam texts to 7726 (US and UK)."},
+  "Delete the message."],
+ prevent:["Paste doubtful links into the Link tab before opening them.","Banks and couriers don't ask for passwords or codes by message.","Reach companies through their app or a number printed on your card."]},
+spyware:{name:"Spyware or stalkerware",what:"A hidden app or setting that shares your location, messages, camera or mic with someone else.",
+ caution:"If you think a partner or family member installed it, removing it can alert them. If that could put you at risk, get advice first from a domestic abuse helpline, using a device they can't reach.",
+ stop:[{ios:"Open Settings > Privacy & Security > Safety Check. Review who you share with and reset access you don't want.",android:"Open Settings > Apps > See all apps. Uninstall anything you don't recognise."},
+  {ios:"Settings > General > VPN & Device Management: remove any profile you didn't install.",android:"Settings > Security > Device admin apps, and Settings > Accessibility: turn off anything you didn't set up."},
+  {ios:"Settings > [your name]: scroll to the device list and remove devices that aren't yours.",android:"Open Play Store > your profile > Play Protect and run a scan."},
+  "Check location sharing in Find My, Google Maps and any family app.",
+  "Change your phone passcode and your Apple or Google account password.",
+  "Update the phone's software. If signs continue, back up photos and do a factory reset."],
+ prevent:["Use a passcode only you know, and don't leave the phone unlocked with others.","Review camera, mic and location permissions every few months.","Keep the phone's software updated."]},
+malware:{name:"Malicious app",what:"An app that shows ads, runs up charges, or steals data while pretending to be something useful.",
+ stop:[{ios:"Delete the app: touch and hold its icon, then Remove App > Delete App.",android:"Restart in safe mode (hold the power button, then touch and hold Power off). Uninstall the app from Settings > Apps."},
+  {ios:"Settings > General > VPN & Device Management: remove unknown profiles.",android:"Run Play Protect: Play Store > your profile > Play Protect > Scan."},
+  "Clear your browser's history and website data.",
+  "Check subscriptions and your carrier bill for charges you didn't start. Cancel them.",
+  "Update the phone's software and restart."],
+ prevent:[{ios:"Install only from the App Store.",android:"Install only from Google Play. Keep “Install unknown apps” off for every app."},"Before installing, read what permissions the app asks for. A torch app doesn't need your contacts.","Delete apps you no longer use."]},
+scareware:{name:"Fake virus alert",what:"A web page or calendar invite that claims your phone is infected so you'll install something or call a number.",
+ stop:["Don't tap anything inside the pop-up. Close the tab, or close the whole browser.",
+  {ios:"Settings > Apps > Safari > Clear History and Website Data.",android:"Chrome > Settings > Privacy and security > Delete browsing data."},
+  {ios:"Spam calendar events: Calendar > Calendars, then tap the info button on the unfamiliar calendar and delete it.",android:"Chrome > Settings > Site settings > Notifications: remove sites you don't recognise."},
+  "Don't call numbers shown in the alert. Real warnings never ask you to phone anyone."],
+ prevent:["Decline “Allow notifications” on sites you don't know.","Turn on your browser's pop-up blocker.","A web page can't scan your phone. Any page that says it did is lying."]},
+wifi:{name:"Unsafe Wi-Fi",what:"A fake or tampered hotspot that watches traffic or shows a fake login page.",
+ stop:["Turn Wi-Fi off and switch to mobile data.",
+  {ios:"Settings > Wi-Fi > tap the info button on the network > Forget This Network.",android:"Settings > Network & internet > Internet > tap the network > Forget."},
+  "Change the password of any account you signed in to while on that network, using mobile data.",
+  "If you accepted a certificate warning or installed a profile to get online, remove that profile."],
+ prevent:["Use mobile data or your own hotspot for banking and email.","Turn off auto-join for open networks.","Leave the page if the browser warns about a certificate."]}
+};
+const ORDER=["phishing","takeover","simswap","spyware","malware","scareware","wifi"];
+
+/* ---------- Symptom checker ---------- */
+const SYM=[
+["nosignal","Phone suddenly has no signal and can't call or text","Others nearby on the same carrier are fine",{simswap:3}],
+["simmsg","Notice that my SIM or number was changed or moved",null,{simswap:3}],
+["code","Login alert or security code I didn't ask for",null,{takeover:3,simswap:1,phishing:1}],
+["pw","My password stopped working",null,{takeover:3,simswap:1}],
+["sent","Friends got messages or posts I didn't send",null,{takeover:3,malware:1}],
+["charge","Charges or purchases I didn't make",null,{takeover:2,phishing:2,malware:1}],
+["tapped","I tapped a link or typed details on a page I now doubt",null,{phishing:3,takeover:1}],
+["urgent","Message pushing me to act fast","Parcel fee, bank lock, prize, tax refund",{phishing:3}],
+["popup","Pop-ups say my phone has a virus",null,{scareware:3}],
+["cal","Spam calendar events or browser notifications",null,{scareware:3}],
+["app","An app I don't remember installing",null,{malware:3,spyware:2}],
+["ads","Ads everywhere, or my browser home page changed",null,{malware:3,scareware:1}],
+["batt","Battery drains or phone runs hot while idle",null,{spyware:2,malware:2}],
+["data","Mobile data use jumped for no reason",null,{spyware:2,malware:2}],
+["mic","Camera or mic indicator comes on by itself",null,{spyware:3}],
+["knows","Someone knows where I've been or what I said in private",null,{spyware:3,takeover:1}],
+["held","Someone else had my unlocked phone for a while",null,{spyware:2}],
+["cert","Used public Wi-Fi and saw a certificate warning or odd login page",null,{wifi:3,phishing:1}]
+];
+function diagnose(){
+  const sc={};
+  for(const [id,,,w] of SYM) if(S.sym.has(id)) for(const k in w) sc[k]=(sc[k]||0)+w[k];
+  return Object.entries(sc).filter(e=>e[1]>=2).sort((a,b)=>b[1]-a[1]).slice(0,3);
+}
+
+/* ---------- Shield checklist ---------- */
+const SH=[
+["update","Phone software is up to date",{ios:"Settings > General > Software Update. Turn on Automatic Updates.",android:"Settings > System > Software update."}],
+["lock","Screen lock uses 6 digits or more","Not a birthday, and not shared with anyone."],
+["email2","Two-step sign-in is on for my main email","Email can reset every other account, so protect it first."],
+["nosms","Email and bank codes come from an app or passkey, not texts","Text codes are what a SIM swap steals."],
+["simpin","Carrier account has a PIN and a port-out lock","Call your carrier or look under security in their app."],
+["pwm","Every account has its own password in a password manager",{ios:"The built-in Passwords app works.",android:"Google Password Manager works."}],
+["perm","I reviewed which apps can use camera, mic and location",{ios:"Settings > Privacy & Security.",android:"Settings > Security & privacy > Privacy > Permission manager."}],
+["store","Apps come only from the official store",{ios:"App Store only. No unknown profiles under VPN & Device Management.",android:"Play Protect on. “Install unknown apps” off for every app."}],
+["devices","I checked which devices are signed in to my account",{ios:"Settings > [your name], then scroll to the device list.",android:"Settings > Google > Manage your Google Account > Security > Your devices."}],
+["find","Find and remote-erase is switched on",{ios:"Settings > [your name] > Find My. Also turn on Stolen Device Protection under Face ID & Passcode.",android:"Settings > Google > Find My Device. Also turn on Theft protection."}],
+["preview","Lock screen hides message previews","So a code can't be read off a locked phone."],
+["wifi","Phone doesn't auto-join open Wi-Fi",{ios:"Settings > Wi-Fi > Ask to Join Networks, and Auto-Join Hotspot: Never.",android:"Settings > Network & internet > Internet > Network preferences."}],
+["backup","Automatic backup is on","A backup lets you factory-reset without losing photos."]
+];
+const pick=v=>typeof v==="string"?v:v[S.os];
+
+/* ---------- Link checker ---------- */
+const SLD2=["co.uk","org.uk","gov.uk","ac.uk","com.au","co.nz","co.za","com.br","co.in","co.jp","com.mx","com.sg","com.tr","com.eg","com.sa","co.il"];
+const SHORT=["bit.ly","tinyurl.com","t.co","goo.gl","is.gd","cutt.ly","rb.gy","ow.ly","tiny.cc","shorturl.at","t.ly","buff.ly"];
+const BADTLD=["zip","mov","top","xyz","click","tk","ml","ga","cf","gq","cam","rest","icu","buzz","link","live","shop","work","support","cfd","sbs"];
+const BRANDS={paypal:[],apple:[],icloud:[],google:[],microsoft:["live.com","office.com"],amazon:[],netflix:[],facebook:[],instagram:[],whatsapp:[],usps:[],fedex:[],dhl:[],ups:[],chase:[],wellsfargo:[],coinbase:[],binance:[],revolut:[],royalmail:[],evri:[],hmrc:["gov.uk"],irs:["irs.gov"]};
+const WORDS=["urgent","immediately","suspended","verify your","confirm your","within 24","final notice","gift card","you have won","prize","delivery fee","unusual activity","act now","account locked","redelivery","customs fee","refund","security alert"];
+function regDomain(h){const p=h.split(".");if(p.length<=2)return h;const l2=p.slice(-2).join(".");return SLD2.includes(l2)?p.slice(-3).join("."):l2}
+function leet(s){return s.replace(/0/g,"o").replace(/[1!|]/g,"l").replace(/3/g,"e").replace(/5/g,"s").replace(/rn/g,"m").replace(/vv/g,"w")}
+function checkLink(text){
+  const flags=[];let w=0;const add=(n,t)=>{w+=n;flags.push(t)};
+  const low=text.toLowerCase();
+  const hits=WORDS.filter(x=>low.includes(x));
+  if(hits.length) add(hits.length>1?2:1,"Pressure wording: “"+hits.slice(0,3).join("”, “")+"”. Scams rush you so you don't stop to check.");
+  const m=text.match(/https?:\/\/[^\s<>"']+|(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[\/?#][^\s<>"']*)?/i);
+  if(!m){
+    if(!hits.length) return {none:true};
+    return {level:w>=2?"warn":"warn",flags,host:null};
+  }
+  let raw=m[0].replace(/[.,;:!?)\]]+$/,""),u;
+  try{u=new URL(/^https?:\/\//i.test(raw)?raw:"http://"+raw)}catch(e){return {level:"warn",flags:["That link is malformed, which legitimate senders rarely get wrong."],host:null,raw}}
+  const host=u.hostname.toLowerCase().replace(/^www\./,""),reg=regDomain(host),tld=host.split(".").pop();
+  const isIP=/^\d{1,3}(\.\d{1,3}){3}$/.test(host)||host.startsWith("[");
+  if(/^http:\/\//i.test(raw)) add(1,"No encryption (http, not https). Anything you type can be read in transit.");
+  if(isIP) add(3,"Goes to a bare number address instead of a named site. Real companies don't send these.");
+  if(u.username) add(3,"Contains an @ sign. Everything before it is a decoy; the real site comes after.");
+  if(host.includes("xn--")) add(3,"Uses look-alike foreign letters to imitate another name.");
+  if(SHORT.includes(reg)) add(1,"Shortened link, so the real destination is hidden.");
+  if(BADTLD.includes(tld)) add(2,"Ends in ."+tld+", an ending that is cheap and heavily used for scams.");
+  if(!isIP&&host.split(".").length>=5) add(1,"Long chain of sub-names, often used to bury the real site at the end.");
+  if(host.length>45) add(1,"Unusually long address.");
+  if((reg.match(/-/g)||[]).length>=2) add(1,"Several hyphens in the site name, common in throwaway scam domains.");
+  const tokens=host.split(/[.\-]/),first=reg.split(".")[0];
+  for(const b in BRANDS){
+    const legit=first===b||BRANDS[b].includes(reg);
+    const plain=tokens.some(t=>t===b||(b.length>=5&&t.includes(b)));
+    const fake=!plain&&tokens.some(t=>{const l=leet(t);return l!==t&&(l===b||(b.length>=5&&l.includes(b)))});
+    if(fake){add(3,"Imitates “"+b+"” with swapped characters.");break}
+    if(plain&&!legit){add(3,"Mentions “"+b+"” but the site it really goes to is "+reg+".");break}
+  }
+  return {level:w>=3?"bad":w>=1?"warn":"ok",flags,host,reg,raw};
+}
+
+/* ---------- Views ---------- */
+function threatHTML(id,open,tag){
+  const t=T[id];
+  return `<details class="threat" id="t-${id}"${open?" open":""}><summary><span class="thead">${tag?`<span class="chip ${tag[0]}" style="align-self:flex-start">${tag[1]}</span>`:""}<h3>${esc(t.name)}</h3><span class="small muted">${esc(t.what)}</span></span></summary>
+  <div class="tbody">${t.caution?`<p class="caution">${esc(t.caution)}</p>`:""}
+  <div><p class="label" style="margin-bottom:8px">Stop it now</p><ol class="steps">${t.stop.map(s=>`<li>${esc(pick(s))}</li>`).join("")}</ol></div>
+  <div><p class="label" style="margin-bottom:8px">Keep it from coming back</p><ul class="tips small">${t.prevent.map(s=>`<li>${esc(pick(s))}</li>`).join("")}</ul></div>
+  <div><button type="button" class="ghost" data-logtype="${id}">Record this in my log</button></div></div></details>`;
+}
+const V={
+check(){
+  const d=diagnose();
+  return `<div class="intro"><h2>What are you seeing?</h2><p class="muted">Tick every sign that applies. HackTrack names the type of attack that fits and gives you the steps to shut it down.</p></div>
+  <div class="panel"><div class="checks">${SYM.map(([id,l,sub])=>`<label class="check"><input type="checkbox" id="sym-${id}" data-sym="${id}"${S.sym.has(id)?" checked":""}><span>${esc(l)}${sub?`<small>${esc(sub)}</small>`:""}</span></label>`).join("")}</div></div>
+  <div id="dx" style="display:flex;flex-direction:column;gap:12px">${dxHTML(d)}</div>
+  <p class="note">HackTrack can't scan your phone. Phones don't let one app look inside another, so it works from what you notice. Nothing you enter leaves this device.</p>`;
+},
+link(){
+  return `<div class="intro"><h2>Check a link before you tap</h2><p class="muted">Paste a suspicious text, email or link. The check runs on your phone and never opens the link.</p></div>
+  <div class="panel"><div class="field"><label class="label" for="link-in">Message or link</label><textarea id="link-in" placeholder="Paste here" autocapitalize="off" autocomplete="off" spellcheck="false">${esc(S.linkText)}</textarea></div>
+  <div class="row"><button type="button" class="btn" id="link-go">Check it</button><button type="button" class="ghost" id="link-ex">Try an example</button></div></div>
+  <div id="link-out">${linkHTML()}</div>`;
+},
+threats(){
+  return `<div class="intro"><h2>Types of attack</h2><p class="muted">The seven ways phones and accounts usually get hacked, with the steps that stop each one.</p></div>
+  ${ORDER.map(id=>threatHTML(id,false)).join("")}`;
+},
+shield(){
+  const n=SH.filter(x=>S.shield.has(x[0])).length;
+  return `<div class="intro"><h2>Shield</h2><p class="muted">Each setting you switch on closes a door. Tick an item once it's done on your phone.</p></div>
+  <div class="panel"><div class="score" id="sh-score">${n}<small> of ${SH.length} doors closed</small></div><div class="meter" id="sh-meter">${SH.map(x=>`<i class="${S.shield.has(x[0])?"on":""}"></i>`).join("")}</div></div>
+  <div class="panel"><div class="checks">${SH.map(([id,l,how])=>`<label class="check"><input type="checkbox" id="sh-${id}" data-sh="${id}"${S.shield.has(id)?" checked":""}><span>${esc(l)}<small>${esc(pick(how))}</small></span></label>`).join("")}</div></div>`;
+},
+log(){
+  const today=new Date().toISOString().slice(0,10);
+  const list=S.log.length?S.log.map(e=>entryHTML(e)).join(""):entryHTML({id:"",date:today,type:"phishing",note:"Text claiming a parcel fee was due, with a link to a site ending in .top. Didn't tap. Reported as junk and deleted.",done:true},true);
+  return `<div class="intro"><h2>Incident log</h2><p class="muted">Write down each attempt. Dates and details help when you talk to a bank, carrier or the police. Saved only in this browser on this phone.</p></div>
+  <form class="panel" id="log-form"><div class="field"><label class="label" for="log-type">Type</label><select id="log-type">${ORDER.map(id=>`<option value="${id}">${esc(T[id].name)}</option>`).join("")}<option value="other">Other</option></select></div>
+  <div class="field"><label class="label" for="log-date">Date</label><input type="date" id="log-date" value="${today}" max="${today}"></div>
+  <div class="field"><label class="label" for="log-note">What happened</label><textarea id="log-note" placeholder="Who contacted you, what they asked for, what you did"></textarea></div>
+  <div><button class="btn" type="submit">Add to log</button></div></form>
+  <div class="panel"><div id="log-list">${list}</div></div>`;
+}};
+function dxHTML(d){
+  if(!S.sym.size) return "";
+  if(!d.length) return `<div class="panel"><h3>No clear match yet</h3><p class="muted small">One mild sign on its own usually has an ordinary cause, like an ageing battery. Tick anything else you've noticed, or use the Shield tab to tighten things up.</p></div>`;
+  return `<p class="label">Most likely</p>`+d.map(([id,s],i)=>threatHTML(id,i===0,s>=5?["bad","Strong match"]:s>=3?["warn","Likely"]:["","Possible"])).join("")+
+    `<div><button type="button" class="ghost" id="sym-clear">Clear ticks</button></div>`;
+}
+function linkHTML(){
+  const r=S.linkRes;if(!r) return "";
+  if(r.none) return `<div class="panel"><p>No link or warning signs found in that text. Paste the full message, including the link.</p></div>`;
+  const head={bad:"High risk. Don't open it.",warn:"Suspicious. Treat it as a scam until proven otherwise.",ok:"No red flags found"}[r.level];
+  let url="";
+  if(r.host){const i=r.host.lastIndexOf(r.reg);url=`<div><p class="label" style="margin-bottom:6px">Where it really goes</p><div class="url">${esc(r.host.slice(0,i))}<b>${esc(r.reg)}</b></div></div>`}
+  return `<div class="verdict ${r.level}"><h3>${head}</h3>${url}
+  ${r.flags.length?`<ul class="flags">${r.flags.map(f=>`<li>${esc(f)}</li>`).join("")}</ul>`:""}
+  <p class="small">${r.level==="ok"?"That doesn't prove it's safe. If you weren't expecting the message, go to the company's app or type its address yourself.":"Don't tap it or reply. Open the Phishing steps if you already did."}</p>
+  ${r.level==="ok"?"":`<div class="row"><button type="button" class="ghost" id="link-log">Record in my log</button><a class="small" href="#threats" data-open="phishing">See phishing steps</a></div>`}</div>`;
+}
+function entryHTML(e,example){
+  const name=T[e.type]?T[e.type].name:"Other";
+  const d=new Date(e.date+"T12:00:00");
+  return `<div class="entry"><div class="meta"><span class="row"><strong>${esc(name)}</strong>${example?`<span class="chip">Example</span>`:`<span class="chip ${e.done?"ok":"bad"}">${e.done?"Stopped":"Open"}</span>`}</span><time>${isNaN(d)?"":esc(d.toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"}))}</time></div>
+  ${e.note?`<p class="small">${esc(e.note)}</p>`:""}
+  ${example?`<p class="small muted">Your own entries replace this example.</p>`:`<div class="row"><button type="button" class="ghost" data-toggle="${esc(e.id)}">${e.done?"Reopen":"Mark stopped"}</button><button type="button" class="ghost danger" data-del="${esc(e.id)}">Delete</button></div>`}</div>`;
+}
+
+/* ---------- Shell ---------- */
+let pendingType=null,openThreat=null;
+function route(){const h=location.hash.slice(1);return V[h]?h:"check"}
+function stats(){
+  const open=S.log.filter(e=>!e.done).length,n=SH.filter(x=>S.shield.has(x[0])).length;
+  $("stats").innerHTML=`<span class="chip ${open?"bad":"ok"}">${open?open+" open incident"+(open>1?"s":""):"No open incidents"}</span><span class="chip">Shield ${n}/${SH.length}</span>`;
+}
+function render(){
+  const r=route();
+  $("main").innerHTML=`<section class="view">${V[r]()}</section>`;
+  document.querySelectorAll("nav.tabs a").forEach(a=>a.getAttribute("href")==="#"+r?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));
+  document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.os===S.os)));
+  if(r==="log"&&pendingType){$("log-type").value=pendingType.type;$("log-note").value=pendingType.note||"";pendingType=null;$("log-note").focus()}
+  if(r==="threats"&&openThreat){const el=$("t-"+openThreat);openThreat=null;if(el){el.open=true;el.scrollIntoView({block:"start"})}}
+  stats();
+}
+function go(h){if(route()===h)render();else location.hash=h}
+const saveLog=()=>store.set("log",S.log);
+
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.sym){t.checked?S.sym.add(t.dataset.sym):S.sym.delete(t.dataset.sym);store.set("sym",[...S.sym]);$("dx").innerHTML=dxHTML(diagnose())}
+  if(t.dataset.sh){t.checked?S.shield.add(t.dataset.sh):S.shield.delete(t.dataset.sh);store.set("shield",[...S.shield]);
+    const n=SH.filter(x=>S.shield.has(x[0])).length;$("sh-score").firstChild.nodeValue=n;
+    $("sh-meter").innerHTML=SH.map(x=>`<i class="${S.shield.has(x[0])?"on":""}"></i>`).join("");stats()}
+});
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button,a");if(!t)return;
+  if(t.dataset.os){S.os=t.dataset.os;store.set("os",S.os);render();return}
+  if(t.dataset.logtype){pendingType={type:t.dataset.logtype};go("log");window.scrollTo(0,0);return}
+  if(t.dataset.open){openThreat=t.dataset.open;return}
+  if(t.id==="sym-clear"){S.sym.clear();store.set("sym",[]);render();return}
+  if(t.id==="link-ex"){$("link-in").value="URGENT: your parcel is on hold. Pay the redelivery fee within 24 hours: http://royalmail-redelivery.parcel-help.top/pay";}
+  if(t.id==="link-go"||t.id==="link-ex"){S.linkText=$("link-in").value;S.linkRes=S.linkText.trim()?checkLink(S.linkText):null;$("link-out").innerHTML=linkHTML();return}
+  if(t.id==="link-log"){pendingType={type:"phishing",note:S.linkText.trim().slice(0,400)};go("log");window.scrollTo(0,0);return}
+  if(t.dataset.toggle){const x=S.log.find(v=>v.id===t.dataset.toggle);if(x){x.done=!x.done;saveLog();render()}return}
+  if(t.dataset.del){
+    if(t.dataset.armed){S.log=S.log.filter(v=>v.id!==t.dataset.del);saveLog();render()}
+    else{t.dataset.armed="1";t.textContent="Tap again to delete";setTimeout(()=>{if(t.isConnected){delete t.dataset.armed;t.textContent="Delete"}},3000)}
+  }
+});
+document.addEventListener("submit",e=>{
+  e.preventDefault();if(e.target.id!=="log-form")return;
+  const note=$("log-note").value.trim();
+  S.log.unshift({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),type:$("log-type").value,date:$("log-date").value||new Date().toISOString().slice(0,10),note,done:false});
+  saveLog();render();
+});
+window.addEventListener("hashchange",()=>{render();if(!openThreat)window.scrollTo(0,0)});
+render();
+</script>
+</body>
+</html>
